@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a08">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>survive</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap">
+<style>
+  /* The colours are states of something burning down.
+     bone  = still standing (days and papers that are left)
+     ash   = already burnt (days that are over)
+     ember = burning right now (today, the next paper) */
+  :root {
+    --ground: #0c0a08;
+    --bone: #ece4d3;
+    --ash: #3b342d;
+    --slash: #6a5f53;
+    --dim: #948a7a;
+    --ember: #ff4f1a;
+  }
+
+  /* When everything is over the page flips: the dark is used up. */
+  body.done {
+    --ground: #ece4d3;
+    --bone: #0c0a08;
+    --ash: #c9bfa9;
+    --slash: #9a8f7c;
+    --dim: #5f574b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    background: var(--ground);
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--bone);
+    font-family: "Clash Display", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .page {
+    /* env() keeps content clear of the notch and the home bar on iOS */
+    padding-top: calc(18px + env(safe-area-inset-top));
+    padding-right: calc(22px + env(safe-area-inset-right));
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
+    padding-left: calc(22px + env(safe-area-inset-left));
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  /* ---------- top line ---------- */
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--dim);
+  }
+
+  .top .name {
+    color: var(--bone);
+    font-weight: 600;
+  }
+
+  /* ---------- the count ---------- */
+
+  .count {
+    margin-top: 26px;
+  }
+
+  #hero {
+    font-weight: 700;
+    line-height: 0.8;
+    white-space: nowrap;
+    letter-spacing: -0.03em;
+    /* the real font-size is set by fitHero() in the script */
+    font-size: 200px;
+  }
+
+  #heroText {
+    display: inline-block;
+  }
+
+  #heroLabel {
+    margin-top: 20px;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  #heroNote {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--dim);
+  }
+
+  /* ---------- milestones ---------- */
+
+  .miles {
+    margin-top: 34px;
+    list-style: none;
+    border-top: 1px solid var(--ash);
+  }
+
+  .miles li {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ash);
+    font-size: 15px;
+  }
+
+  .miles .what {
+    font-weight: 600;
+    width: 108px;
+  }
+
+  .miles .when {
+    color: var(--dim);
+    flex: 1;
+  }
+
+  .miles .left {
+    font-weight: 600;
+  }
+
+  .miles li.over .what,
+  .miles li.over .when {
+    text-decoration: line-through;
+    color: var(--dim);
+  }
+
+  .miles li.over .left {
+    color: var(--dim);
+    font-weight: 400;
+  }
+
+  /* ---------- paper list (only during exams) ---------- */
+
+  .papers {
+    margin-top: 34px;
+  }
+
+  .papers h2,
+  .year h2 {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .papers ol {
+    list-style: none;
+    margin-top: 12px;
+    border-top: 1px solid var(--ash);
+  }
+
+  .papers li {
+    display: flex;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--ash);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .papers .time {
+    width: 124px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    color: var(--dim);
+    font-weight: 400;
+  }
+
+  .papers li.over {
+    color: var(--dim);
+    text-decoration: line-through;
+    font-weight: 400;
+  }
+
+  .papers li.next .title,
+  .papers li.next .time {
+    color: var(--ember);
+  }
+
+  /* ---------- the year, one mark per day ---------- */
+
+  .year {
+    margin-top: 44px;
+  }
+
+  .year .sub {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--dim);
+  }
+
+  #wall {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 22px;
+    row-gap: 14px;
+  }
+
+  /* one week = one bundle of seven marks, Monday to Sunday */
+  .week .marks {
+    position: relative;
+    height: 46px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .week .month {
+    height: 16px;
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  /* a finished week gets the tally slash, corner to corner.
+     The gradient has hard stops, so it draws one solid 3px line. */
+  .week.over .marks::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -5px;
+    bottom: -3px;
+    left: -5px;
+    background: linear-gradient(
+      to bottom right,
+      transparent calc(50% - 1.5px),
+      var(--slash) calc(50% - 1.5px),
+      var(--slash) calc(50% + 1.5px),
+      transparent calc(50% + 1.5px)
+    );
+  }
+
+  /* a mark is coloured through "color", and drawn with currentColor */
+  .mark {
+    width: 5px;
+    height: 100%;
+    color: var(--bone);
+    background: currentColor;
+  }
+
+  /* days that do not count (weekends, holidays, study leave) are stubs */
+  .mark.off {
+    height: 22%;
+    color: var(--dim);
+  }
+
+  /* mock days: the stroke is broken in the middle */
+  .mark.mock {
+    background: linear-gradient(
+      currentColor 0%,
+      currentColor 38%,
+      transparent 38%,
+      transparent 62%,
+      currentColor 62%,
+      currentColor 100%
+    );
+  }
+
+  /* paper days are thick */
+  .mark.exam {
+    width: 11px;
+  }
+
+  .mark.spent {
+    color: var(--ash);
+  }
+
+  .mark.today {
+    color: var(--ember);
+  }
+
+  /* days outside the school year keep their slot but show nothing */
+  .mark.none {
+    visibility: hidden;
+  }
+
+  .legend {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    list-style: none;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  .legend li {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    height: 20px;
+    line-height: 1;
+  }
+
+  /* ---------- desktop: count on the left, the year on the right ---------- */
+
+  @media (min-width: 900px) {
+    .page {
+      max-width: 1180px;
+      display: grid;
+      grid-template-columns: 5fr 6fr;
+      column-gap: 90px;
+      padding-top: 48px;
+      padding-bottom: 64px;
+    }
+
+    .year {
+      margin-top: 44px;
+    }
+
+    #wall {
+      grid-template-columns: repeat(6, 1fr);
+      column-gap: 30px;
+      row-gap: 22px;
+    }
+
+    .week .marks {
+      height: 58px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<main class="page">
+  <div class="side">
+    <header class="top">
+      <span class="name">survive</span>
+      <span id="todayText"></span>
+    </header>
+
+    <section class="count">
+      <div id="hero"><span id="heroText"></span></div>
+      <p id="heroLabel"></p>
+      <p id="heroNote"></p>
+    </section>
+
+    <ul class="miles" id="miles"></ul>
+
+    <section class="papers" id="papers" hidden>
+      <h2>The papers</h2>
+      <ol id="paperList"></ol>
+    </section>
+  </div>
+
+  <section class="year">
+    <h2 id="yearTitle"></h2>
+    <p class="sub">11 Sep 2026 to 18 May 2027. One mark per day, one bundle per week.</p>
+    <div id="wall" role="img"></div>
+    <ul class="legend">
+      <li><span class="mark"></span>counts</li>
+      <li><span class="mark off"></span>day off</li>
+      <li><span class="mark mock"></span>mock</li>
+      <li><span class="mark exam"></span>paper</li>
+      <li><span class="mark today"></span>today</li>
+      <li><span class="mark spent"></span>gone</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+// ------------------------------------------------------------------
+// TIME
+// Everything on this page is Athens wall-clock time.
+// To keep the maths simple, an Athens time like "26 Feb 15:00" is stored
+// in a Date as if it were UTC. Two such Dates can be compared and
+// subtracted safely, and a day is always exactly 24 hours long.
+// (Across the March clock change a real duration is off by one hour.
+// That only touches the year percentage, by about 0.02%.)
+// ------------------------------------------------------------------
+
+var MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// "2027-03-10T09:00" -> Date. A string with no time part means 00:00.
+function parseWall(text) {
+  var halves = text.split("T");
+  var dateBits = halves[0].split("-");
+  var hour = 0;
+  var minute = 0;
+  if (halves.length > 1) {
+    var timeBits = halves[1].split(":");
+    hour = Number(timeBits[0]);
+    minute = Number(timeBits[1]);
+  }
+  var year = Number(dateBits[0]);
+  var month = Number(dateBits[1]);
+  var day = Number(dateBits[2]);
+  return new Date(Date.UTC(year, month - 1, day, hour, minute));
+}
+
+// The current Athens wall-clock time, or the ?now= override.
+function getNow() {
+  var params = new URLSearchParams(window.location.search);
+  var override = params.get("now");
+  if (override) {
+    var fake = parseWall(override);
+    if (!isNaN(fake.getTime())) {
+      return fake;
+    }
+  }
+
+  var formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Athens",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  });
+  var parts = formatter.formatToParts(new Date());
+  var found = {};
+  for (var i = 0; i < parts.length; i++) {
+    found[parts[i].type] = parts[i].value;
+  }
+  return parseWall(found.year + "-" + found.month + "-" + found.day + "T" + found.hour + ":" + found.minute);
+}
+
+// Date -> "2027-02-26". These keys sort correctly as plain strings.
+function dayKey(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function startOfDay(date) {
+  return parseWall(dayKey(date));
+}
+
+function addDays(date, count) {
+  return new Date(date.getTime() + count * MS_PER_DAY);
+}
+
+// Whole calendar days from one date to another (time of day ignored).
+function calendarDaysBetween(from, to) {
+  var difference = startOfDay(to).getTime() - startOfDay(from).getTime();
+  return Math.round(difference / MS_PER_DAY);
+}
+
+function isWeekday(date) {
+  var weekday = date.getUTCDay(); // 0 = Sunday, 6 = Saturday
+  return weekday >= 1 && weekday <= 5;
+}
+
+var DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+var MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Date -> "Fri 26 Feb"
+function formatDay(date) {
+  return DAY_NAMES[date.getUTCDay()] + " " + date.getUTCDate() + " " + MONTH_NAMES[date.getUTCMonth()];
+}
+
+// Date -> "15:00"
+function formatTime(date) {
+  var hour = String(date.getUTCHours()).padStart(2, "0");
+  var minute = String(date.getUTCMinutes()).padStart(2, "0");
+  return hour + ":" + minute;
+}
+
+// ------------------------------------------------------------------
+// THE YEAR
+// ------------------------------------------------------------------
+
+var YEAR_START = parseWall("2026-09-11T00:00");
+var SCHOOL_END = parseWall("2027-02-26T15:00");
+var MOCKS_START = parseWall("2027-03-01T00:00");
+var MOCKS_END = parseWall("2027-03-22T15:00");
+var FIRST_PAPER_DAY = parseWall("2027-04-26T00:00");
+var YEAR_END = parseWall("2027-05-18T15:15");
+
+// A school or mock day stops counting at this hour.
+var BELL_HOUR = 15;
+
+var PAPERS = [
+  { name: "Greek A L&L SL P1",       start: "2027-04-26T14:00", end: "2027-04-26T15:15" },
+  { name: "Greek A L&L SL P2",       start: "2027-04-27T10:00", end: "2027-04-27T11:45" },
+  { name: "Business SL P1",          start: "2027-04-27T14:00", end: "2027-04-27T15:30" },
+  { name: "Business SL P2",          start: "2027-04-28T10:00", end: "2027-04-28T11:30" },
+  { name: "CS HL P1",                start: "2027-04-30T14:00", end: "2027-04-30T16:00" },
+  { name: "CS HL P2",                start: "2027-05-03T10:00", end: "2027-05-03T12:00" },
+  { name: "English B HL P1",         start: "2027-05-06T14:00", end: "2027-05-06T15:30" },
+  { name: "English B HL P2 Reading", start: "2027-05-06T15:30", end: "2027-05-06T16:30" },
+  { name: "English B HL P2 Listening", start: "2027-05-07T10:00", end: "2027-05-07T11:00" },
+  { name: "Math AA HL P1",           start: "2027-05-13T14:00", end: "2027-05-13T16:00" },
+  { name: "Math AA HL P2",           start: "2027-05-14T10:00", end: "2027-05-14T12:00" },
+  { name: "Global Politics SL P1",   start: "2027-05-14T14:00", end: "2027-05-14T15:15" },
+  { name: "Global Politics SL P2",   start: "2027-05-14T15:15", end: "2027-05-14T17:00" },
+  { name: "Math AA HL P3",           start: "2027-05-18T14:00", end: "2027-05-18T15:15" }
+];
+
+// A weekday inside the school term that is not a holiday.
+function isSchoolDay(date) {
+  var key = dayKey(date);
+  if (!isWeekday(date)) {
+    return false;
+  }
+  if (key < "2026-09-11" || key > "2027-02-26") {
+    return false;
+  }
+  if (key >= "2026-12-23" && key <= "2027-01-07") {
+    return false; // Christmas break
+  }
+  if (key === "2027-02-01") {
+    return false;
+  }
+  return true;
+}
+
+function isMockDay(date) {
+  var key = dayKey(date);
+  if (!isWeekday(date)) {
+    return false;
+  }
+  if (key < "2027-03-01" || key > "2027-03-22") {
+    return false;
+  }
+  if (key === "2027-03-15") {
+    return false;
+  }
+  return true;
+}
+
+function isPaperDay(date) {
+  var key = dayKey(date);
+  for (var i = 0; i < PAPERS.length; i++) {
+    if (PAPERS[i].start.slice(0, 10) === key) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Counts the days from now up to lastDay for which test(day) is true.
+// Today is included until 15:00, after that counting starts tomorrow.
+function countDaysLeft(now, test, lastDay) {
+  var day = startOfDay(now);
+  if (now.getUTCHours() >= BELL_HOUR) {
+    day = addDays(day, 1);
+  }
+  var count = 0;
+  while (day.getTime() <= lastDay.getTime()) {
+    if (test(day)) {
+      count = count + 1;
+    }
+    day = addDays(day, 1);
+  }
+  return count;
+}
+
+function countPapersLeft(now) {
+  var count = 0;
+  for (var i = 0; i < PAPERS.length; i++) {
+    if (now.getTime() < parseWall(PAPERS[i].end).getTime()) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+// The first paper that has not ended yet, or null.
+function findNextPaper(now) {
+  for (var i = 0; i < PAPERS.length; i++) {
+    if (now.getTime() < parseWall(PAPERS[i].end).getTime()) {
+      return PAPERS[i];
+    }
+  }
+  return null;
+}
+
+function getPhase(now) {
+  if (now.getTime() < SCHOOL_END.getTime()) {
+    return "school";
+  }
+  if (now.getTime() < MOCKS_END.getTime()) {
+    return "mocks"; // also covers the gap between 26 Feb and 1 Mar
+  }
+  if (now.getTime() < FIRST_PAPER_DAY.getTime()) {
+    return "home";
+  }
+  if (now.getTime() < YEAR_END.getTime()) {
+    return "exams";
+  }
+  return "done";
+}
+
+// ------------------------------------------------------------------
+// DRAWING
+// ------------------------------------------------------------------
+
+function drawHero(now, phase) {
+  var number = "";
+  var label = "";
+  var note = "";
+
+  if (phase === "school") {
+    number = String(countDaysLeft(now, isSchoolDay, SCHOOL_END));
+    label = "school days left";
+    note = "Last bell " + formatDay(SCHOOL_END) + ", " + formatTime(SCHOOL_END) + ".";
+  } else if (phase === "mocks") {
+    number = String(countDaysLeft(now, isMockDay, MOCKS_END));
+    label = "mock days left";
+    note = "Mocks run " + formatDay(MOCKS_START) + " to " + formatDay(MOCKS_END) + ".";
+  } else if (phase === "home") {
+    number = String(calendarDaysBetween(now, FIRST_PAPER_DAY));
+    label = "days until the first paper";
+    note = PAPERS[0].name + ", " + formatDay(FIRST_PAPER_DAY) + ", " + formatTime(parseWall(PAPERS[0].start)) + ".";
+  } else if (phase === "exams") {
+    var next = findNextPaper(now);
+    var nextStart = parseWall(next.start);
+    number = String(countPapersLeft(now));
+    label = "papers left";
+    note = "Next: " + next.name + ", " + formatDay(nextStart) + ", " + formatTime(nextStart) + ".";
+  } else {
+    number = "FREE";
+    label = "school is over";
+    note = "The last paper ended " + formatDay(YEAR_END) + ", " + formatTime(YEAR_END) + ".";
+  }
+
+  document.getElementById("heroText").textContent = number;
+  document.getElementById("heroLabel").textContent = label;
+  document.getElementById("heroNote").textContent = note;
+  document.getElementById("hero").setAttribute("aria-label", number + " " + label);
+}
+
+// Makes the hero text exactly as wide as its column.
+function fitHero() {
+  var hero = document.getElementById("hero");
+  var text = document.getElementById("heroText");
+
+  // Measure at a known size, then scale in proportion.
+  hero.style.fontSize = "100px";
+  var widthAt100 = text.offsetWidth;
+  if (widthAt100 === 0) {
+    return;
+  }
+  var size = 100 * hero.clientWidth / widthAt100;
+
+  // A single digit would become taller than the screen, so cap it.
+  var tallest = window.innerHeight * 0.48;
+  if (size > tallest) {
+    size = tallest;
+  }
+  hero.style.fontSize = Math.floor(size) + "px";
+}
+
+function drawMilestones(now) {
+  var milestones = [
+    { what: "Mocks", date: MOCKS_START },
+    { what: "First paper", date: FIRST_PAPER_DAY },
+    { what: "Free", date: YEAR_END }
+  ];
+
+  var list = document.getElementById("miles");
+  list.innerHTML = "";
+
+  for (var i = 0; i < milestones.length; i++) {
+    var milestone = milestones[i];
+    var days = calendarDaysBetween(now, milestone.date);
+
+    var leftText = days + " days";
+    if (days === 1) {
+      leftText = "1 day";
+    }
+    if (days === 0) {
+      leftText = "today";
+    }
+
+    // "Free" is only over once the last paper has ended, not at midnight.
+    var over = days < 0;
+    if (milestone.what === "Free" && now.getTime() >= YEAR_END.getTime()) {
+      over = true;
+    }
+    if (over) {
+      leftText = "done";
+    }
+
+    var item = document.createElement("li");
+    if (over) {
+      item.className = "over";
+    }
+
+    var what = document.createElement("span");
+    what.className = "what";
+    what.textContent = milestone.what;
+
+    var when = document.createElement("span");
+    when.className = "when";
+    when.textContent = formatDay(milestone.date);
+
+    var left = document.createElement("span");
+    left.className = "left";
+    left.textContent = leftText;
+
+    item.appendChild(what);
+    item.appendChild(when);
+    item.appendChild(left);
+    list.appendChild(item);
+  }
+}
+
+function drawPapers(now, phase) {
+  var section = document.getElementById("papers");
+  section.hidden = phase !== "exams";
+  if (section.hidden) {
+    return;
+  }
+
+  var list = document.getElementById("paperList");
+  list.innerHTML = "";
+  var next = findNextPaper(now);
+
+  for (var i = 0; i < PAPERS.length; i++) {
+    var paper = PAPERS[i];
+    var start = parseWall(paper.start);
+
+    var item = document.createElement("li");
+    if (now.getTime() >= parseWall(paper.end).getTime()) {
+      item.className = "over";
+    } else if (paper === next) {
+      item.className = "next";
+    }
+
+    var time = document.createElement("span");
+    time.className = "time";
+    time.textContent = formatDay(start) + " " + formatTime(start);
+
+    var title = document.createElement("span");
+    title.className = "title";
+    title.textContent = paper.name;
+
+    item.appendChild(time);
+    item.appendChild(title);
+    list.appendChild(item);
+  }
+}
+
+// The whole year as tally marks. Each week is a bundle of seven marks.
+function drawWall(now, phase) {
+  var wall = document.getElementById("wall");
+  wall.innerHTML = "";
+
+  var today = startOfDay(now);
+  var lastDay = startOfDay(YEAR_END);
+
+  // Start on the Monday of the week that holds the first day of school.
+  var monday = YEAR_START;
+  while (monday.getUTCDay() !== 1) {
+    monday = addDays(monday, -1);
+  }
+
+  var isFirstWeek = true;
+
+  while (monday.getTime() <= lastDay.getTime()) {
+    var week = document.createElement("div");
+    week.className = "week";
+
+    var marks = document.createElement("div");
+    marks.className = "marks";
+
+    var monthLabel = "";
+    if (isFirstWeek) {
+      monthLabel = MONTH_NAMES[YEAR_START.getUTCMonth()];
+    }
+
+    for (var offset = 0; offset < 7; offset++) {
+      var day = addDays(monday, offset);
+      var mark = document.createElement("span");
+      var classes = "mark";
+
+      var insideYear = day.getTime() >= YEAR_START.getTime() && day.getTime() <= lastDay.getTime();
+      if (!insideYear) {
+        classes = classes + " none";
+      } else {
+        // what kind of day it is
+        if (isPaperDay(day)) {
+          classes = classes + " exam";
+        } else if (isMockDay(day)) {
+          classes = classes + " mock";
+        } else if (!isSchoolDay(day)) {
+          classes = classes + " off";
+        }
+
+        // whether it is behind us
+        if (phase === "done" || day.getTime() < today.getTime()) {
+          classes = classes + " spent";
+        } else if (day.getTime() === today.getTime()) {
+          classes = classes + " today";
+        }
+
+        // label the week in which a new month begins
+        if (day.getUTCDate() === 1) {
+          monthLabel = MONTH_NAMES[day.getUTCMonth()];
+        }
+      }
+
+      mark.className = classes;
+      marks.appendChild(mark);
+    }
+
+    // The slash goes on once the Sunday of that week is in the past.
+    var sunday = addDays(monday, 6);
+    if (phase === "done" || sunday.getTime() < today.getTime()) {
+      week.className = "week over";
+    }
+
+    var month = document.createElement("div");
+    month.className = "month";
+    month.textContent = monthLabel;
+
+    week.appendChild(marks);
+    week.appendChild(month);
+    wall.appendChild(week);
+
+    monday = addDays(monday, 7);
+    isFirstWeek = false;
+  }
+
+  // The headline above the wall: how much of the year is gone, by the clock.
+  var total = YEAR_END.getTime() - YEAR_START.getTime();
+  var gone = now.getTime() - YEAR_START.getTime();
+  var percent = Math.floor(100 * gone / total);
+  if (percent < 0) {
+    percent = 0;
+  }
+  if (percent > 100) {
+    percent = 100;
+  }
+
+  var title = percent + "% of the year is gone";
+  if (phase === "done") {
+    title = "All of it is gone";
+  }
+  document.getElementById("yearTitle").textContent = title;
+  wall.setAttribute("aria-label", title);
+}
+
+function drawEverything() {
+  var now = getNow();
+  var phase = getPhase(now);
+
+  if (phase === "done") {
+    document.body.className = "done";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#ece4d3");
+  } else {
+    document.body.className = "";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0c0a08");
+  }
+
+  document.getElementById("todayText").textContent = formatDay(now) + " " + now.getUTCFullYear();
+
+  drawHero(now, phase);
+  drawMilestones(now);
+  drawPapers(now, phase);
+  drawWall(now, phase);
+  fitHero();
+}
+
+drawEverything();
+
+// The number depends on the font, so fit again once Clash Display has loaded.
+document.fonts.ready.then(fitHero);
+window.addEventListener("resize", fitHero);
+
+// Keep the page honest if it stays open: redraw once a minute.
+setInterval(drawEverything, 60 * 1000);
+
+// Coming back to the app from the background: redraw straight away,
+// so the number is never a stale one from hours ago.
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") {
+    drawEverything();
+  }
+});
+
+// The service worker keeps a copy of the page so it opens offline.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>
