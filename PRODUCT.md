@@ -25,7 +25,7 @@ Preview any moment with `?now=2027-03-10T09:00`.
 - `index.html`: everything, vanilla HTML/CSS/JS. Dates live in the script at the top.
 - `sw.js`: network first, cache fallback, so it opens offline.
 - `manifest.webmanifest` + `icons/`: home screen install.
-- Hosted on GitHub Pages.
+- Hosted on GitHub Pages at https://survive.nicktrim.com (CNAME file, Cloudflare grey-cloud CNAME to nitrimandylis.github.io).
 
 ## Open
 
